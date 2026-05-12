@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DOUAYS — Doğuş Üniversitesi Aday Öğrenci Yönetim Sistemi</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --red: #BB3535;
+    --red-dark: #8a2020;
+    --red-glow: #d94040;
+    --cream: #F5F0E8;
+    --coal: #141414;
+    --mid: #2a2a2a;
+    --line: rgba(187,53,53,0.25);
+    --text-muted: #888;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--coal);
+    color: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 999; opacity: .5;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 4rem;
+    background: rgba(20,20,20,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem; letter-spacing: .12em;
+    color: var(--red); text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 2.4rem; list-style: none; }
+  .nav-links a {
+    font-size: .8rem; font-weight: 500; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--cream);
+    text-decoration: none; opacity: .65;
+    transition: opacity .2s, color .2s;
+  }
+  .nav-links a:hover { opacity: 1; color: var(--red-glow); }
+
+  /* ─── HERO ─── */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 4rem 5rem;
+    position: relative; overflow: hidden;
+  }
+
+  .hero-grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  }
+
+  .hero-accent {
+    position: absolute; top: -10%; right: -5%;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(187,53,53,0.18) 0%, transparent 65%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem; letter-spacing: .15em;
+    color: var(--red-glow); text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    opacity: 0; animation: fadeUp .8s .3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 10vw, 9rem);
+    line-height: .95; letter-spacing: .04em;
+    opacity: 0; animation: fadeUp .9s .5s forwards;
+  }
+  .hero-title span { color: var(--red); }
+
+  .hero-sub {
+    margin-top: 1.8rem;
+    font-size: 1.05rem; font-weight: 300;
+    color: rgba(245,240,232,.6); max-width: 560px; line-height: 1.7;
+    opacity: 0; animation: fadeUp .9s .75s forwards;
+  }
+
+  .hero-cta {
+    margin-top: 2.8rem; display: flex; gap: 1rem; flex-wrap: wrap;
+    opacity: 0; animation: fadeUp .9s .95s forwards;
+  }
+  .btn-primary {
+    background: var(--red); color: #fff;
+    padding: .85rem 2.2rem; border: none; border-radius: 2px;
+    font-family: 'DM Sans', sans-serif; font-size: .85rem;
+    font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    transition: background .2s, transform .15s;
+  }
+  .btn-primary:hover { background: var(--red-glow); transform: translateY(-2px); }
+  .btn-ghost {
+    background: transparent; color: var(--cream);
+    padding: .85rem 2.2rem; border: 1px solid rgba(245,240,232,.3);
+    border-radius: 2px;
+    font-family: 'DM Sans', sans-serif; font-size: .85rem;
+    font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    transition: border-color .2s, transform .15s;
+  }
+  .btn-ghost:hover { border-color: var(--red); transform: translateY(-2px); }
+
+  .hero-scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: .5rem;
+    font-size: .7rem; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--text-muted);
+    animation: bounce 2.5s infinite;
+  }
+  .hero-scroll-hint::after {
+    content: ''; width: 1px; height: 40px;
+    background: linear-gradient(to bottom, var(--red), transparent);
+  }
+
+  /* ─── SECTION COMMON ─── */
+  section { padding: 6rem 4rem; }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .7rem; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--red-glow); margin-bottom: .8rem;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    line-height: 1; letter-spacing: .04em;
+    margin-bottom: 1.6rem;
+  }
+  .divider {
+    width: 48px; height: 3px;
+    background: var(--red); margin-bottom: 2.4rem;
+  }
+
+  /* ─── PROBLEM / SOLUTION ─── */
+  #problem {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+    background: var(--line); border: 1px solid var(--line);
+  }
+  .ps-card {
+    background: var(--coal); padding: 4rem;
+  }
+  .ps-card.solution { background: var(--mid); }
+  .ps-icon { font-size: 2.2rem; margin-bottom: 1.5rem; }
+  .ps-list { list-style: none; display: flex; flex-direction: column; gap: .9rem; margin-top: 1.6rem; }
+  .ps-list li {
+    display: flex; align-items: flex-start; gap: .8rem;
+    font-size: .95rem; line-height: 1.6; color: rgba(245,240,232,.75);
+  }
+  .ps-list li::before {
+    content: '—'; color: var(--red); flex-shrink: 0; margin-top: .1rem;
+  }
+  .solution .ps-list li::before { content: '✓'; color: #4caf7d; }
+
+  /* ─── MODULES ─── */
+  #moduller { background: var(--mid); }
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px; background: var(--line);
+    border: 1px solid var(--line); margin-top: 3rem;
+  }
+  .module-card {
+    background: var(--mid); padding: 2.4rem 2rem;
+    transition: background .25s;
+    position: relative; overflow: hidden;
+  }
+  .module-card:hover { background: #1f1f1f; }
+  .module-card::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: var(--red);
+    transform: scaleY(0); transform-origin: bottom;
+    transition: transform .3s ease;
+  }
+  .module-card:hover::before { transform: scaleY(1); }
+  .module-num {
+    font-family: 'DM Mono', monospace; font-size: .7rem;
+    color: var(--red-glow); letter-spacing: .12em; margin-bottom: .8rem;
+  }
+  .module-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; letter-spacing: .06em; margin-bottom: .8rem;
+  }
+  .module-desc { font-size: .85rem; color: rgba(245,240,232,.6); line-height: 1.65; }
+  .module-tags { margin-top: 1.2rem; display: flex; flex-wrap: wrap; gap: .4rem; }
+  .tag {
+    font-family: 'DM Mono', monospace; font-size: .68rem;
+    padding: .25rem .65rem; border: 1px solid var(--line);
+    color: var(--text-muted); letter-spacing: .06em;
+  }
+
+  /* ─── ARCHITECTURE ─── */
+  #mimari { background: var(--coal); }
+  .arch-layout {
+    display: grid; grid-template-columns: 1fr 400px; gap: 4rem;
+    align-items: start; margin-top: 3rem;
+  }
+  .arch-flow {
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .arch-step {
+    display: flex; align-items: stretch; gap: 1.6rem;
+    position: relative;
+  }
+  .arch-step-left {
+    display: flex; flex-direction: column; align-items: center;
+    flex-shrink: 0;
+  }
+  .arch-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--red); flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(187,53,53,.6);
+    margin-top: 4px;
+  }
+  .arch-line {
+    width: 1px; flex: 1; min-height: 40px;
+    background: linear-gradient(to bottom, var(--red), rgba(187,53,53,.1));
+    margin-top: 4px;
+  }
+  .arch-step:last-child .arch-line { display: none; }
+  .arch-content {
+    padding-bottom: 2rem;
+  }
+  .arch-step-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: .06em; margin-bottom: .4rem;
+    color: var(--cream);
+  }
+  .arch-step-desc { font-size: .85rem; color: rgba(245,240,232,.55); line-height: 1.65; }
+  .arch-code {
+    font-family: 'DM Mono', monospace; font-size: .78rem;
+    background: rgba(187,53,53,.08); border: 1px solid var(--line);
+    padding: .3rem .65rem; display: inline-block;
+    color: #e07070; margin-top: .6rem; letter-spacing: .04em;
+  }
+
+  .arch-sidebar {}
+  .arch-stack-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: .06em;
+    margin-bottom: 1.2rem; color: var(--red-glow);
+  }
+  .stack-item {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1rem 0; border-bottom: 1px solid var(--line);
+  }
+  .stack-item:last-child { border-bottom: none; }
+  .stack-badge {
+    width: 38px; height: 38px; flex-shrink: 0;
+    background: rgba(187,53,53,.12); border: 1px solid var(--line);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .stack-info {}
+  .stack-name {
+    font-family: 'DM Mono', monospace; font-size: .78rem;
+    color: var(--cream); letter-spacing: .04em;
+  }
+  .stack-detail { font-size: .75rem; color: var(--text-muted); margin-top: .15rem; }
+
+  /* ─── DATABASE ─── */
+  #veritabani { background: var(--mid); }
+  .db-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 3rem; }
+  .db-tables { }
+  .db-table-row {
+    display: grid; grid-template-columns: 24px 1fr auto;
+    align-items: center; gap: .8rem;
+    padding: .75rem 0; border-bottom: 1px solid var(--line);
+    font-size: .85rem;
+  }
+  .db-table-row:last-child { border-bottom: none; }
+  .db-index {
+    font-family: 'DM Mono', monospace; font-size: .68rem;
+    color: var(--red); text-align: right;
+  }
+  .db-tname { font-weight: 500; }
+  .db-desc { font-size: .75rem; color: var(--text-muted); }
+  .db-badge {
+    font-family: 'DM Mono', monospace; font-size: .65rem;
+    padding: .2rem .55rem; background: rgba(187,53,53,.15);
+    color: var(--red-glow); border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .db-features { display: flex; flex-direction: column; gap: 1.4rem; }
+  .db-feat-card {
+    background: var(--coal); border: 1px solid var(--line);
+    padding: 1.6rem; position: relative;
+  }
+  .db-feat-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--red);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform .35s ease;
+  }
+  .db-feat-card:hover::after { transform: scaleX(1); }
+  .db-feat-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: .06em; margin-bottom: .6rem;
+  }
+  .db-feat-text { font-size: .83rem; color: rgba(245,240,232,.6); line-height: 1.65; }
+
+  /* ─── RBAC ─── */
+  #yetkilendirme { background: var(--coal); }
+  .rbac-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+    background: var(--line); border: 1px solid var(--line);
+    margin-top: 3rem;
+  }
+  .rbac-card {
+    background: var(--coal); padding: 2.6rem 2rem;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .rbac-card.admin { background: rgba(187,53,53,.06); }
+  .rbac-role-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 4rem;
+    color: var(--line); line-height: 1; margin-bottom: .4rem;
+    position: absolute; top: 1rem; right: 1.5rem; user-select: none;
+  }
+  .rbac-role-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .rbac-role-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem; letter-spacing: .06em; margin-bottom: .8rem;
+    color: var(--red-glow);
+  }
+  .rbac-modules { list-style: none; display: flex; flex-direction: column; gap: .5rem; }
+  .rbac-modules li { font-size: .8rem; color: rgba(245,240,232,.6); }
+
+  /* ─── FUTURE ─── */
+  #gelecek { background: var(--mid); }
+  .future-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem;
+  }
+  .future-card {
+    border: 1px solid var(--line); padding: 2.4rem;
+    position: relative; overflow: hidden;
+  }
+  .future-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--red), transparent);
+  }
+  .future-icon { font-size: 2rem; margin-bottom: 1.2rem; }
+  .future-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem; letter-spacing: .06em; margin-bottom: .8rem;
+  }
+  .future-desc { font-size: .88rem; color: rgba(245,240,232,.6); line-height: 1.7; margin-bottom: 1.2rem; }
+  .future-list { list-style: none; display: flex; flex-direction: column; gap: .55rem; }
+  .future-list li {
+    font-size: .82rem; color: rgba(245,240,232,.5);
+    padding-left: 1rem; position: relative;
+  }
+  .future-list li::before {
+    content: '›'; position: absolute; left: 0; color: var(--red);
+  }
+
+  /* ─── TEAM ─── */
+  #ekip { background: var(--coal); text-align: center; }
+  .team-inner { max-width: 700px; margin: 0 auto; }
+  .team-quote {
+    font-size: 1.15rem; font-style: italic; font-weight: 300;
+    color: rgba(245,240,232,.5); line-height: 1.8; margin-bottom: 3rem;
+  }
+  .team-cards {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem;
+    margin-bottom: 3rem;
+  }
+  .team-card {
+    background: var(--mid); border: 1px solid var(--line);
+    padding: 1.4rem 2rem; min-width: 200px;
+    transition: border-color .2s;
+  }
+  .team-card:hover { border-color: var(--red); }
+  .team-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem; letter-spacing: .08em; color: var(--cream);
+    margin-bottom: .3rem;
+  }
+  .team-role { font-size: .78rem; color: var(--text-muted); letter-spacing: .08em; }
+  .danisman-card {
+    display: inline-flex; align-items: center; gap: 1rem;
+    background: rgba(187,53,53,.08); border: 1px solid var(--line);
+    padding: 1.2rem 2rem;
+  }
+  .danisman-label {
+    font-family: 'DM Mono', monospace; font-size: .7rem;
+    color: var(--red-glow); letter-spacing: .12em; text-transform: uppercase;
+    margin-bottom: .25rem;
+  }
+  .danisman-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem; letter-spacing: .08em;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 2.5rem 4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; letter-spacing: .12em; color: var(--red);
+  }
+  .footer-copy { font-size: .78rem; color: var(--text-muted); }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%       { transform: translateX(-50%) translateY(8px); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 2rem; }
+    .nav-links { display: none; }
+    section { padding: 4rem 2rem; }
+    #hero { padding: 0 2rem 4rem; }
+    #problem, .db-grid, .future-grid, .arch-layout, .rbac-grid {
+      grid-template-columns: 1fr;
+    }
+    .arch-sidebar { border-top: 1px solid var(--line); padding-top: 2rem; }
+    footer { flex-direction: column; text-align: center; padding: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── NAV ─── -->
+<nav>
+  <a href="#hero" class="nav-logo">DOUAYS</a>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#moduller">Modüller</a></li>
+    <li><a href="#mimari">Mimari</a></li>
+    <li><a href="#veritabani">Veritabanı</a></li>
+    <li><a href="#gelecek">Gelecek</a></li>
+    <li><a href="#ekip">Ekip</a></li>
+  </ul>
+</nav>
+
+<!-- ─── HERO ─── -->
+<section id="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-accent"></div>
+  <p class="hero-tag">Doğuş Üniversitesi · 2026 · Yazılım Projesi</p>
+  <h1 class="hero-title">
+    DOUAYS<br>
+    <span>Aday Öğrenci</span><br>
+    Yönetim<br>
+    Sistemi
+  </h1>
+  <p class="hero-sub">
+    Üniversite tanıtım biriminin tüm süreçlerini — ziyaret, seminer, bilgi takibi,
+    stok ve haftalık programı — tek bir dijital platformda birleştiren web tabanlı
+    yönetim sistemi.
+  </p>
+  <div class="hero-cta">
+    <a href="#moduller" class="btn-primary">Modülleri Keşfet</a>
+    <a href="#mimari" class="btn-ghost">Teknik Mimari</a>
+  </div>
+  
+</section>
+
+<!-- ─── PROBLEM / SOLUTION ─── -->
+<div id="problem">
+  <div class="ps-card reveal">
+    <div class="ps-icon">⚠️</div>
+    <div class="section-label">Problem</div>
+    <h2 class="section-title">Mevcut<br>Durum</h2>
+    <ul class="ps-list">
+      <li>Aday öğrenci kayıtları Excel tablolarına dağılmış halde tutuluyor</li>
+      <li>Ziyaret ve seminer bilgileri farklı dosyalarda, bütünleşik görünüm yok</li>
+      <li>Tanıtım malzemeleri için stok takibi manuel ve hata prone</li>
+      <li>Farklı kullanıcı gruplarının (personel, aday) aynı sistemde çalışması mümkün değil</li>
+      <li>Haftalık etkinlik programını tek ekranda görmek için birden fazla kaynak gerekiyor</li>
+    </ul>
+  </div>
+  <div class="ps-card solution reveal">
+    <div class="ps-icon">✅</div>
+    <div class="section-label">Çözüm</div>
+    <h2 class="section-title">DOUAYS<br>Platformu</h2>
+    <ul class="ps-list">
+      <li>Tüm aday öğrenci verileri merkezi Azure SQL veritabanında, TC/telefon ile upsert</li>
+      <li>Ziyaret, seminer ve etkinlikleri birleşik takvimde görün, planlayın</li>
+      <li>Otomatik stok güncelleme tetikleyicisi ile sıfır manuel stok hatası</li>
+      <li>Rol tabanlı erişim: Admin, Aday Öğrenci ve Görüntüleyici rolleri ayrı arayüzler</li>
+      <li>Haftalık program iki tabloyu concat ederek tek ekranda sunar</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ─── MODULES ─── -->
+<section id="moduller">
+  <div class="section-label reveal">Uygulama Modülleri</div>
+  <h2 class="section-title reveal">8 Bağımsız<br>Modül</h2>
+  <div class="divider reveal"></div>
+
+  <div class="modules-grid">
+
+    <div class="module-card reveal">
+      <div class="module-num">01 — LoginController</div>
+      <div class="module-name">Giriş &amp; Kimlik Doğrulama</div>
+      <p class="module-desc">AJAX tabanlı giriş akışı, glassmorphism UI. Cookie authentication ile oturum yönetimi. Rol bazlı yönlendirme: her kullanıcı kendi panosuna ulaşır.</p>
+      <div class="module-tags">
+        <span class="tag">Cookie Auth</span>
+        <span class="tag">Claims</span>
+        <span class="tag">AJAX/Fetch</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">02 — StudentController</div>
+      <div class="module-name">Aday Öğrenci</div>
+      <p class="module-desc">TC Kimlik/telefon tabanlı Upsert algoritması ile mükerrer kayıt önlenir. Contact → Student zincirine Transaction ile atomik yazım. Aday listesi tablo görünümü.</p>
+      <div class="module-tags">
+        <span class="tag">Upsert</span>
+        <span class="tag">Transaction</span>
+        <span class="tag">LINQ</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">03 — VisitController</div>
+      <div class="module-name">Kurum Ziyareti</div>
+      <p class="module-desc">Institution → Contact → Personnel → Visit ilişki zinciri. Her varlık için Find-or-Create deseni: aynı kurum iki kez oluşturulmaz.</p>
+      <div class="module-tags">
+        <span class="tag">Find-or-Create</span>
+        <span class="tag">Modal Form</span>
+        <span class="tag">4-tablo JOIN</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">04 — SeminerKariyerController</div>
+      <div class="module-name">Seminer / Kariyer</div>
+      <p class="module-desc">5 tabloyu birleştiren çoklu LEFT JOIN sorgusu. Etkinliklere katılımcı ekleme, kurum ve personel bağlantısı tek formdan yönetilir.</p>
+      <div class="module-tags">
+        <span class="tag">5-tablo Left Join</span>
+        <span class="tag">Katılımcı Yönetimi</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">05 — HaftalikProgramController</div>
+      <div class="module-name">Haftalık Program</div>
+      <p class="module-desc">Seminer ve Ziyaret tablolarından çekilen veriler Concat() ile birleştirilip tarihe göre sıralanır. Akıllı yönlendirme: EventType'a göre doğru tabloya kayıt.</p>
+      <div class="module-tags">
+        <span class="tag">Concat + OrderBy</span>
+        <span class="tag">vw_WeeklySchedule</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">06 — BilgiTakipController</div>
+      <div class="module-name">Bilgi Takibi</div>
+      <p class="module-desc">Contact → Student → InfoRequest zinciri. Talep durumları: Yeni → İşleniyor → Tamamlandı. Durum güncellemeleri tablo üzerinden yönetilir.</p>
+      <div class="module-tags">
+        <span class="tag">Durum Takibi</span>
+        <span class="tag">InfoRequest</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">07 — MaterialController</div>
+      <div class="module-name">Depo / Malzeme</div>
+      <p class="module-desc">Ürün bazında toplam stok SUM ile hesaplanır. Lokasyonlar dinamik sütunlara pivot edilir. Dağıtım kaydı girildiğinde SQL Trigger otomatik stok günceller.</p>
+      <div class="module-tags">
+        <span class="tag">SQL Trigger</span>
+        <span class="tag">Pivot Tablo</span>
+        <span class="tag">Stok Otomasyonu</span>
+      </div>
+    </div>
+
+    <div class="module-card reveal">
+      <div class="module-num">08 — HomeController</div>
+      <div class="module-name">Ana Sayfa &amp; Yönlendirme</div>
+      <p class="module-desc">Rol kontrolü sonrası doğru modüle yönlendirme. Dinamik navbar: kullanıcı rolüne göre menü öğeleri gizlenir/gösterilir. Shared _Layout ile tutarlı UI.</p>
+      <div class="module-tags">
+        <span class="tag">RBAC</span>
+        <span class="tag">Razor Layout</span>
+        <span class="tag">IsInRole()</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ─── ARCHITECTURE ─── -->
+<section id="mimari">
+  <div class="section-label reveal">Teknik Altyapı</div>
+  <h2 class="section-title reveal">MVC Mimarisi &amp;<br>Sistem Tasarımı</h2>
+  <div class="divider reveal"></div>
+
+  <div class="arch-layout">
+    <div class="arch-flow">
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div><div class="arch-line"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">🌐 Tarayıcı → HTTP İsteği</div>
+          <p class="arch-step-desc">Kullanıcı tarayıcısından HTTPS üzerinden istek gelir. Middleware pipeline devreye girer.</p>
+          <span class="arch-code">UseHttpsRedirection → UseRouting</span>
+        </div>
+      </div>
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div><div class="arch-line"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">🔐 Authentication &amp; Authorization</div>
+          <p class="arch-step-desc">Cookie doğrulaması yapılır. Rol kontrolü ile yalnızca yetkili kullanıcılar controller'a ulaşır.</p>
+          <span class="arch-code">UseAuthentication → UseAuthorization</span>
+        </div>
+      </div>
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div><div class="arch-line"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">🎮 Controller — İş Mantığı</div>
+          <p class="arch-step-desc">8 controller iş mantığını yönetir. Transaction Pattern ile tüm yazma işlemleri atomik. ExecutionStrategy ile Azure retry otomatik.</p>
+          <span class="arch-code">ExecutionStrategy + BeginTransactionAsync</span>
+        </div>
+      </div>
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div><div class="arch-line"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">📦 Model / DbContext</div>
+          <p class="arch-step-desc">19 entity model, 8 ViewModel, EF Core ile tip güvenli sorgular. LINQ query syntax ile karmaşık JOIN'ler.</p>
+          <span class="arch-code">DOUAYSContext : DbContext</span>
+        </div>
+      </div>
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div><div class="arch-line"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">🗄️ Azure SQL Server</div>
+          <p class="arch-step-desc">Bulut tabanlı veritabanı. Retry pattern: max 5 deneme, 30 sn bekleme. Tetikleyici ile stok otomasyonu.</p>
+          <span class="arch-code">douays-sql.database.windows.net</span>
+        </div>
+      </div>
+
+      <div class="arch-step reveal">
+        <div class="arch-step-left"><div class="arch-dot"></div></div>
+        <div class="arch-content">
+          <div class="arch-step-title">🖥️ View — Razor CSHTML</div>
+          <p class="arch-step-desc">10+ Razor view sunucu tarafında render edilir. ViewModel'ler ile entity modeller doğrudan açığa çıkmaz. Bootstrap ile responsive UI.</p>
+          <span class="arch-code">Razor + Bootstrap 5 → HTML Yanıt</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="arch-sidebar reveal">
+      <div class="arch-stack-title">Teknoloji Yığını</div>
+      <div class="stack-item">
+        <div class="stack-badge">⚡</div>
+        <div class="stack-info">
+          <div class="stack-name">ASP.NET Core MVC</div>
+          <div class="stack-detail">.NET 10.0 — Sunucu tarafı framework</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">🔗</div>
+        <div class="stack-info">
+          <div class="stack-name">Entity Framework Core</div>
+          <div class="stack-detail">10.0.6 — ORM, tip güvenli sorgular</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">☁️</div>
+        <div class="stack-info">
+          <div class="stack-name">Azure SQL Database</div>
+          <div class="stack-detail">Bulut veritabanı, retry pattern</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">🎨</div>
+        <div class="stack-info">
+          <div class="stack-name">Razor + Bootstrap 5</div>
+          <div class="stack-detail">Sunucu şablon motoru, responsive CSS</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">🔧</div>
+        <div class="stack-info">
+          <div class="stack-name">Vanilla JS + jQuery</div>
+          <div class="stack-detail">AJAX, DOM manipülasyonu</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">🔑</div>
+        <div class="stack-info">
+          <div class="stack-name">Cookie Authentication</div>
+          <div class="stack-detail">ASP.NET Core, çerez tabanlı oturum</div>
+        </div>
+      </div>
+      <div class="stack-item">
+        <div class="stack-badge">🐙</div>
+        <div class="stack-info">
+          <div class="stack-name">Git + GitHub</div>
+          <div class="stack-detail">Ekip iş birliği, dal stratejisi</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── DATABASE ─── -->
+<section id="veritabani">
+  <div class="section-label reveal">Veri Modeli</div>
+  <h2 class="section-title reveal">14 Tablo,<br>Güçlü İlişkisel<br>Tasarım</h2>
+  <div class="divider reveal"></div>
+
+  <div class="db-grid">
+    <div>
+      <div class="db-table-row reveal" style="font-size:.75rem;color:var(--text-muted);letter-spacing:.08em;">
+        <span>#</span><span>Tablo Adı</span><span>Tip</span>
+      </div>
+      <div class="db-table-row reveal"><span class="db-index">01</span><div><div class="db-tname">Users</div><div class="db-desc">Sistem kullanıcıları, şifre hash, rol</div></div><span class="db-badge">Kimlik</span></div>
+      <div class="db-table-row reveal"><span class="db-index">02</span><div><div class="db-tname">Personnel</div><div class="db-desc">Üniversite personeli, iletişim</div></div><span class="db-badge">Personel</span></div>
+      <div class="db-table-row reveal"><span class="db-index">03</span><div><div class="db-tname">Contact</div><div class="db-desc">Tüm kişi kayıtları, TC/telefon</div></div><span class="db-badge">Temel</span></div>
+      <div class="db-table-row reveal"><span class="db-index">04</span><div><div class="db-tname">Student</div><div class="db-desc">Aday öğrenci, lise, il, bölüm ilgisi</div></div><span class="db-badge">Aday</span></div>
+      <div class="db-table-row reveal"><span class="db-index">05</span><div><div class="db-tname">Institution</div><div class="db-desc">Kurum/lise bilgileri, il/ilçe</div></div><span class="db-badge">Kurum</span></div>
+      <div class="db-table-row reveal"><span class="db-index">06</span><div><div class="db-tname">Visit</div><div class="db-desc">Ziyaret kayıtları, tip, statü</div></div><span class="db-badge">Etkinlik</span></div>
+      <div class="db-table-row reveal"><span class="db-index">07</span><div><div class="db-tname">Seminar</div><div class="db-desc">Seminer/kariyer etkinlikleri</div></div><span class="db-badge">Etkinlik</span></div>
+      <div class="db-table-row reveal"><span class="db-index">08</span><div><div class="db-tname">SeminarParticipant</div><div class="db-desc">Seminer–katılımcı bağlantısı (Unique)</div></div><span class="db-badge">Köprü</span></div>
+      <div class="db-table-row reveal"><span class="db-index">09</span><div><div class="db-tname">InfoRequest</div><div class="db-desc">Bilgi talepleri, durum takibi</div></div><span class="db-badge">Talep</span></div>
+      <div class="db-table-row reveal"><span class="db-index">10</span><div><div class="db-tname">Product</div><div class="db-desc">Tanıtım malzemeleri, birim</div></div><span class="db-badge">Stok</span></div>
+      <div class="db-table-row reveal"><span class="db-index">11</span><div><div class="db-tname">Location</div><div class="db-desc">Depo/etkinlik lokasyonları</div></div><span class="db-badge">Stok</span></div>
+      <div class="db-table-row reveal"><span class="db-index">12</span><div><div class="db-tname">Inventory</div><div class="db-desc">Stok miktarları (Ürün+Lokasyon Unique)</div></div><span class="db-badge">Stok</span></div>
+      <div class="db-table-row reveal"><span class="db-index">13</span><div><div class="db-tname">Distribution</div><div class="db-desc">Malzeme dağıtım kayıtları</div></div><span class="db-badge">Stok</span></div>
+      <div class="db-table-row reveal"><span class="db-index">V</span><div><div class="db-tname">vw_WeeklySchedule</div><div class="db-desc">SQL View — Seminer + Ziyaret birleşik</div></div><span class="db-badge">View</span></div>
+    </div>
+
+    <div class="db-features">
+      <div class="db-feat-card reveal">
+        <div class="db-feat-title">⚡ SQL Trigger — Stok Otomasyonu</div>
+        <p class="db-feat-text"><strong>trg_Distribution_UpdateInventory:</strong> Distribution tablosuna dağıtım kaydı eklendiğinde Inventory tablosundaki stok miktarı otomatik düşülür. Sıfır manuel hata.</p>
+      </div>
+      <div class="db-feat-card reveal">
+        <div class="db-feat-title">🔒 Unique İndeksler</div>
+        <p class="db-feat-text">Inventory'de (ProductID, LocationID), SeminarParticipant'ta (SeminarID, ContactID), Users'da (Username) unique kısıtları ile veri bütünlüğü garanti altında.</p>
+      </div>
+      <div class="db-feat-card reveal">
+        <div class="db-feat-title">🔄 Transaction Pattern</div>
+        <p class="db-feat-text">Tüm yazma işlemleri ExecutionStrategy + BeginTransactionAsync ile sarmalanmış. Azure geçici hataları otomatik retry. Commit veya tam Rollback.</p>
+      </div>
+      <div class="db-feat-card reveal">
+        <div class="db-feat-title">🔗 Connection Resiliency</div>
+        <p class="db-feat-text">Azure SQL için Retry Pattern: max 5 deneme, aralarında 30 sn bekleme. EnableRetryOnFailure ile ağ kesintilerinde otomatik yeniden bağlanma.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── RBAC ─── -->
+<section id="yetkilendirme">
+  <div class="section-label reveal">Güvenlik Modeli</div>
+  <h2 class="section-title reveal">Rol Tabanlı<br>Erişim Kontrolü</h2>
+  <div class="divider reveal"></div>
+
+  <div class="rbac-grid">
+    <div class="rbac-card admin reveal">
+      <div class="rbac-role-num">1</div>
+      <div class="rbac-role-icon">👑</div>
+      <div class="rbac-role-name">Admin</div>
+      <ul class="rbac-modules">
+        <li>Bilgi Takip</li>
+        <li>Depo / Malzeme</li>
+        <li>Haftalık Program</li>
+        <li>Seminer &amp; Kariyer</li>
+        <li>Ziyaret Yönetimi</li>
+        <li>Aday Öğrenci</li>
+        <li>Aday Listesi</li>
+      </ul>
+    </div>
+    <div class="rbac-card reveal">
+      <div class="rbac-role-num">2</div>
+      <div class="rbac-role-icon">🎓</div>
+      <div class="rbac-role-name">Aday Öğrenci</div>
+      <ul class="rbac-modules">
+        <li>Aday Öğrenci Bilgi Formu</li>
+        <li style="color:rgba(245,240,232,.25)">—</li>
+        <li style="color:rgba(245,240,232,.25)">—</li>
+      </ul>
+    </div>
+    <div class="rbac-card reveal">
+      <div class="rbac-role-num">3</div>
+      <div class="rbac-role-icon">👁️</div>
+      <div class="rbac-role-name">Seminer Görüntüleyici</div>
+      <ul class="rbac-modules">
+        <li>Seminer Kariyer Takvimi</li>
+        <li style="color:rgba(245,240,232,.25)">—</li>
+        <li style="color:rgba(245,240,232,.25)">—</li>
+      </ul>
+    </div>
+  </div>
+
+  <p style="margin-top:2rem;font-size:.85rem;color:var(--text-muted);text-align:center;" class="reveal">
+    Yetkilendirme <code style="font-family:'DM Mono',monospace;color:var(--red-glow);">[Authorize(Roles="...")]</code> attribute'leri ile controller/action seviyesinde uygulanır.
+    Navbar menüsü <code style="font-family:'DM Mono',monospace;color:var(--red-glow);">User.IsInRole()</code> ile dinamik gizlenir.
+  </p>
+</section>
+
+<!-- ─── FUTURE ─── -->
+<section id="gelecek">
+  <div class="section-label reveal">Yol Haritası</div>
+  <h2 class="section-title reveal">Gelecek<br>Planları</h2>
+  <div class="divider reveal"></div>
+
+  <div class="future-grid">
+    <div class="future-card reveal">
+      <div class="future-icon">📡</div>
+      <div class="future-title">YÖK Atlas API Entegrasyonu</div>
+      <p class="future-desc">
+        DOUAYS backend'i HttpClient ile YÖK Atlas API'sine bağlanacak.
+        Çekilen veriler cache'lenerek yeni entity modelleri ve migration'larla
+        veritabanına yazılacak.
+      </p>
+      <ul class="future-list">
+        <li>Bölüm bazlı yerleşme istatistikleri</li>
+        <li>Taban/tavan puan karşılaştırmaları</li>
+        <li>Yıllık tercih trendleri analizi</li>
+        <li>Kontenjan doluluk oranları</li>
+      </ul>
+    </div>
+    <div class="future-card reveal">
+      <div class="future-icon">📊</div>
+      <div class="future-title">Raporlama Modülü &amp; Dashboard</div>
+      <p class="future-desc">
+        Chart.js ile görselleştirilen raporlar, PDF/Excel dışa aktarım ve
+        YÖK Atlas verileriyle çapraz analiz yapabilen dashboard. DOUAYS,
+        bir kayıt tutma aracından <em>karar destek sistemine</em> dönüşecek.
+      </p>
+      <ul class="future-list">
+        <li>İl/ilçe bazlı aday dağılım haritası</li>
+        <li>Bölüm bazlı ilgi analizi grafikleri</li>
+        <li>Seminer/ziyaret performans özeti</li>
+        <li>Malzeme tüketim raporları</li>
+        <li>PDF &amp; Excel dışa aktarım</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ─── TEAM ─── -->
+<section id="ekip">
+  <div class="team-inner">
+    <div class="section-label reveal">Proje Ekibi</div>
+    <h2 class="section-title reveal">Ekibimiz</h2>
+    <div class="divider reveal" style="margin: 0 auto 2.4rem;"></div>
+
+    <p class="team-quote reveal">
+      "DOUAYS, modüler ve genişletilebilir mimarisiyle her modülün bağımsız
+      geliştirilebildiği, veri odaklı bir üniversite yönetim platformudur."
+    </p>
+
+    <div class="team-cards">
+      <!-- Ekip isimlerini buraya ekleyin -->
+      <div class="team-card reveal">
+        <div class="team-name">Kılıç Ali BAYRAK</div>
+        <div class="team-role">Backend Developer</div>
+      </div>
+      <div class="team-card reveal">
+        <div class="team-name">Ömer Faruk KARTAL</div>
+        <div class="team-role">Backend Developer</div>
+      </div>
+      <div class="team-card reveal">
+        <div class="team-name">Mehmet KOCAGENÇ</div>
+        <div class="team-role">Database Developer</div>
+      </div>
+      <div class="team-card reveal">
+        <div class="team-name">Eren Mehmet ÖZTÜRK</div>
+        <div class="team-role">Frontend Developer</div>
+      </div>
+    </div>
+
+    <div class="danisman-card reveal">
+      <span style="font-size:1.6rem">🎓</span>
+      <div>
+        <div class="danisman-label">Proje Danışmanı</div>
+        <div class="danisman-name">Öğr. Gör. Sakın CAN</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ─── FOOTER ─── -->
+<footer>
+  <div class="footer-brand">DOUAYS</div>
+  <div class="footer-copy">Doğuş Üniversitesi · Aday Öğrenci Yönetim Sistemi · 2026</div>
+  <div class="footer-copy">.NET 10 · EF Core · Azure SQL · Bootstrap 5</div>
+</footer>
+
+<script>
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        // stagger siblings
+        const siblings = entry.target.parentElement?.querySelectorAll('.reveal');
+        if (siblings) {
+          let delay = 0;
+          siblings.forEach(sib => {
+            if (!sib.classList.contains('visible')) {
+              sib.style.transitionDelay = delay + 'ms';
+              delay += 80;
+            }
+          });
+        }
+      }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
